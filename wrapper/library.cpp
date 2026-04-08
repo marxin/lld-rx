@@ -8,7 +8,6 @@
 #include <cstdlib>
 #include <mutex>
 
-LLD_HAS_DRIVER(wasm)
 LLD_HAS_DRIVER(macho)
 LLD_HAS_DRIVER(elf)
 LLD_HAS_DRIVER(coff)
@@ -30,7 +29,6 @@ std::mutex concurrencyMutex;
 extern "C" {
     enum LldFlavor {
         Elf = 0,
-        Wasm = 1,
         MachO = 2,
         Coff = 3,
     };
@@ -49,8 +47,6 @@ extern "C" {
 
 auto getLinkerForFlavor(LldFlavor flavor) {
     switch (flavor) {
-        case Wasm:
-            return lld::wasm::link;
         case MachO:
             return lld::macho::link;
         case Coff:

@@ -11,9 +11,9 @@ struct LldInvokeResult {
 }
 
 #[repr(C)]
-pub enum LldFlavor {
+#[allow(unused)]
+pub(crate) enum LldFlavor {
     Elf = 0,
-    Wasm = 1,
     MachO = 2,
     Coff = 3,
 }
@@ -27,6 +27,7 @@ pub enum LldError {
     StringConversionError,
 }
 
+#[derive(Debug)]
 pub struct LldResult {
     success: bool,
     messages: String,
@@ -40,14 +41,14 @@ impl LldResult {
             Err(self.messages)
         }
     }
-    
+
     pub fn debug_print(&self) {
         println!("Result from invocation: {}", self.success);
         println!("Attached message(s): {}", self.messages);
     }
 }
 
-pub fn link(target: LldFlavor, args: Vec<String>) -> LldResult {
+pub fn link_native(args: Vec<String>) -> LldResult {
     // Prepare arguments
     let c_args = args
         .iter()
@@ -55,7 +56,17 @@ pub fn link(target: LldFlavor, args: Vec<String>) -> LldResult {
         .collect::<Vec<CString>>();
     let args: Vec<*const c_char> = c_args.iter().map(|arg| arg.as_ptr()).collect();
 
-    let mut lld_result = unsafe { lld_link(target, args.len() as c_int, args.as_ptr()) };
+    let flavor = if cfg!(target_os = "linux") {
+        LldFlavor::Elf
+    } else if cfg!(target_os = "macos") {
+        LldFlavor::MachO
+    } else if cfg!(target_os = "windows") {
+        LldFlavor::Coff
+    } else {
+        todo!("unsupported platform");
+    };
+
+    let mut lld_result = unsafe { lld_link(flavor, args.len() as c_int, args.as_ptr()) };
 
     let messages = if !lld_result.messages.is_null() {
         unsafe {

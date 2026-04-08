@@ -1,10 +1,10 @@
 #[cfg(test)]
 mod tests {
-    use lld_rx::{link, LldFlavor};
+    use lld_rx::link_native;
 
     #[test]
     fn test_via_version() {
-        let res = link(LldFlavor::Coff, vec!["--version".to_string()]);
+        let res = link_native(vec!["--version".to_string()]);
         res.debug_print();
     }
 }
