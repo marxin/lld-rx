@@ -10,16 +10,8 @@ struct LldInvokeResult {
     messages: *const c_char,
 }
 
-#[repr(C)]
-#[allow(unused)]
-pub(crate) enum LldFlavor {
-    Elf = 0,
-    MachO = 2,
-    Coff = 3,
-}
-
 extern "C" {
-    fn lld_link(flavor: LldFlavor, argc: c_int, argv: *const *const c_char) -> LldInvokeResult;
+    fn lld_link(argc: c_int, argv: *const *const c_char) -> LldInvokeResult;
     fn link_free_result(result: *mut LldInvokeResult);
 }
 
@@ -56,17 +48,7 @@ pub fn link_native(args: Vec<String>) -> LldResult {
         .collect::<Vec<CString>>();
     let args: Vec<*const c_char> = c_args.iter().map(|arg| arg.as_ptr()).collect();
 
-    let flavor = if cfg!(target_os = "linux") {
-        LldFlavor::Elf
-    } else if cfg!(target_os = "macos") {
-        LldFlavor::MachO
-    } else if cfg!(target_os = "windows") {
-        LldFlavor::Coff
-    } else {
-        todo!("unsupported platform");
-    };
-
-    let mut lld_result = unsafe { lld_link(flavor, args.len() as c_int, args.as_ptr()) };
+    let mut lld_result = unsafe { lld_link(args.len() as c_int, args.as_ptr()) };
 
     let messages = if !lld_result.messages.is_null() {
         unsafe {

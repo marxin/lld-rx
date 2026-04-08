@@ -188,6 +188,14 @@ fn main() {
 
     build.cpp(true).file("wrapper/library.cpp");
 
+    if target_os_is("linux") {
+        build.define("LLD_RX_HAS_ELF_DRIVER", Some("1"));
+    } else if target_os_is("macos") {
+        build.define("LLD_RX_HAS_MACHO_DRIVER", Some("1"));
+    } else if target_os_is("windows") {
+        build.define("LLD_RX_HAS_COFF_DRIVER", Some("1"));
+    }
+
     if build.get_compiler().is_like_msvc() {
         build.flag("/std:c++17");
     } else {

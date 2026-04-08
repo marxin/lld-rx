@@ -8,9 +8,15 @@
 #include <cstdlib>
 #include <mutex>
 
+#ifdef LLD_RX_HAS_MACHO_DRIVER
 LLD_HAS_DRIVER(macho)
+#endif
+#ifdef LLD_RX_HAS_ELF_DRIVER
 LLD_HAS_DRIVER(elf)
+#endif
+#ifdef LLD_RX_HAS_COFF_DRIVER
 LLD_HAS_DRIVER(coff)
+#endif
 
 const char *alloc_str(const std::string &str) {
     size_t size = str.length();
@@ -27,12 +33,6 @@ const char *alloc_str(const std::string &str) {
 std::mutex concurrencyMutex;
 
 extern "C" {
-    enum LldFlavor {
-        Elf = 0,
-        MachO = 2,
-        Coff = 3,
-    };
-
     struct LldInvokeResult {
         bool success;
         const char *messages;
@@ -45,24 +45,25 @@ extern "C" {
     }
 }
 
-auto getLinkerForFlavor(LldFlavor flavor) {
-    switch (flavor) {
-        case MachO:
-            return lld::macho::link;
-        case Coff:
-            return lld::coff::link;
-        case Elf:
-        default:
-            return lld::elf::link;
-    }
+auto getLinkerForTarget() {
+#ifdef LLD_RX_HAS_MACHO_DRIVER
+    return lld::macho::link;
+#endif
+#ifdef LLD_RX_HAS_COFF_DRIVER
+    return lld::coff::link;
+#endif
+#ifdef LLD_RX_HAS_ELF_DRIVER
+    return lld::elf::link;
+#endif
+    abort();
 }
 
 extern "C" {
 
-    LldInvokeResult lld_link(LldFlavor flavor, int argc, const char *const *argv) {
+    LldInvokeResult lld_link(int argc, const char *const *argv) {
         LldInvokeResult result {};
 
-        auto link = getLinkerForFlavor(flavor);
+        auto link = getLinkerForTarget();
 
         std::string outputString, errorString;
         llvm::raw_string_ostream outputStream(outputString);
@@ -72,11 +73,11 @@ extern "C" {
         std::vector<const char *> args(argv, argv + argc);
 
         // All linkers expect the first argument to be the executable name.
-        if (flavor == Coff) {
+        #ifdef LLD_RX_HAS_COFF_DRIVER
             args.insert(args.begin(), "lld.exe");
-        } else {
+        #else
             args.insert(args.begin(), "lld");
-        }
+        #endif
 
         // LLD is not thread-safe at all, so we guard parallel invocation with a mutex
         std::unique_lock lock(concurrencyMutex);
