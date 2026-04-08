@@ -197,9 +197,9 @@ fn main() {
     }
 
     if build.get_compiler().is_like_msvc() {
-        build.flag("/std:c++17");
+        build.flag("/std:c++20");
     } else {
-        build.flag("-std=c++17");
+        build.flag("-std=c++20");
     }
 
     build.compile("lldwrapper");
